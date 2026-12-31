@@ -28,6 +28,11 @@ class Config:
     nurture_ingest_secret: str = ""
     nurture_web_url: str = ""       # base URL of the scrying-orb web app, for the deep link
 
+    # Post-call Slack form (lead-review). Gets onboarding calls only, transcript included.
+    # Optional; unset ⇒ nothing is sent there.
+    call_ingest_url: str = ""
+    call_ingest_secret: str = ""
+
     # Recall.ai meeting-bot ingest (replacing the Drive transcript scheme) — all
     # optional; unset ⇒ the Recall path is inert and the legacy Drive path is used.
     recall_api_key: str = ""
@@ -62,6 +67,8 @@ class Config:
             nurture_ingest_url=os.environ.get("NURTURE_INGEST_URL", ""),
             nurture_ingest_secret=os.environ.get("NURTURE_INGEST_SECRET", ""),
             nurture_web_url=os.environ.get("SCRYING_ORB_WEB_URL", ""),
+            call_ingest_url=os.environ.get("CALL_INGEST_URL", ""),
+            call_ingest_secret=os.environ.get("CALL_INGEST_SECRET", ""),
             recall_api_key=os.environ.get("RECALL_API_KEY", ""),
             recall_region=os.environ.get("RECALL_REGION", "us-west-2"),
             recall_webhook_secret=os.environ.get("RECALL_WEBHOOK_SECRET", ""),

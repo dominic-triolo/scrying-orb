@@ -4,6 +4,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 MEETING_TYPE_KEYWORDS = {
+    "onboarding": "onboarding",
     "intro": "intro",
     "planning": "planning",
     "nurture": "nurture",
