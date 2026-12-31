@@ -92,11 +92,11 @@ def emit_meeting_processed(config, *, source_meeting_id, pairing_key, meeting_na
 
 def emit_call_for_logging(config, *, source_meeting_id, meeting_type, meeting_datetime, outcome,
                           recording_owner, synthesis, contacts, transcript) -> None:
-    """POST a held onboarding call, with its transcript, to the post-call form. Never raises.
+    """POST a held onboarding or intro call, with its transcript, to the post-call form. Never raises.
     Separate from the nurture ingest so transcripts only go where they're needed."""
     url = getattr(config, "call_ingest_url", "") or ""
     secret = getattr(config, "call_ingest_secret", "") or ""
-    if not url or not secret or meeting_type != "onboarding" or outcome != "COMPLETED":
+    if not url or not secret or meeting_type not in ("onboarding", "intro") or outcome != "COMPLETED":
         return
     raw = json.dumps({
         "event_type": "meeting.processed",

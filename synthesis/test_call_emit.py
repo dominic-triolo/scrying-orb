@@ -1,4 +1,4 @@
-"""Onboarding calls reach the post-call form. Run: python synthesis/test_call_emit.py"""
+"""Onboarding and intro calls reach the post-call form. Run: python synthesis/test_call_emit.py"""
 import os
 import sys
 from types import SimpleNamespace
@@ -22,6 +22,7 @@ def sent(config=CONFIG, status=200, **changes):
 assert detect_meeting_type("TrovaTrip Onboarding: Host and Rep") == ("onboarding", "parsed")
 assert detect_meeting_type("TrovaTrip Intro Call: Host and Rep") == ("intro", "parsed")
 assert len(sent()) == 1 and sent()[0].args[0] == "https://form.test/api/calls" and b"hello" in sent()[0].kwargs["data"]
-assert not sent(meeting_type="intro") and not sent(outcome="NO_SHOW") and not sent(config=SimpleNamespace())
+assert len(sent(meeting_type="intro")) == 1
+assert not sent(meeting_type="planning") and not sent(outcome="NO_SHOW") and not sent(config=SimpleNamespace())
 assert len(sent(status=500)) == 3
 print("ok")
