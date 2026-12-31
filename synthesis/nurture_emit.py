@@ -88,6 +88,47 @@ def emit_meeting_processed(config, *, source_meeting_id, pairing_key, meeting_na
     logger.error("nurture emit failed after retries for %s", pairing_key)
 
 
+# ── Post-call form: onboarding calls go to lead-review, which asks the rep to log them ──
+
+def emit_call_for_logging(config, *, source_meeting_id, meeting_type, meeting_datetime, outcome,
+                          recording_owner, synthesis, contacts, transcript) -> None:
+    """POST a held onboarding call, with its transcript, to the post-call form. Never raises.
+    Separate from the nurture ingest so transcripts only go where they're needed."""
+    url = getattr(config, "call_ingest_url", "") or ""
+    secret = getattr(config, "call_ingest_secret", "") or ""
+    if not url or not secret or meeting_type != "onboarding" or outcome != "COMPLETED":
+        return
+    raw = json.dumps({
+        "event_type": "meeting.processed",
+        "meeting": {
+            "source_meeting_id": str(source_meeting_id),
+            "meeting_type": meeting_type,
+            "meeting_datetime": meeting_datetime,
+            "outcome": outcome,
+            "recording_owner": recording_owner,
+        },
+        "synthesis_output": synthesis or None,
+        "contacts": [{"email": c.get("email")} for c in (contacts or [])],
+        "transcript": transcript,
+    }).encode()
+    headers = {
+        "Authorization": f"Bearer {secret}",
+        "X-Signature": "sha256=" + hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest(),
+        "Content-Type": "application/json",
+    }
+    for attempt in range(1, 4):
+        try:
+            resp = requests.post(f"{url.rstrip('/')}/api/calls", data=raw, headers=headers, timeout=10)
+            if resp.status_code < 300:
+                logger.info("call form emit ok for %s", source_meeting_id)
+                return
+            logger.warning("call form emit %s for %s", resp.status_code, source_meeting_id)
+        except Exception as e:
+            logger.warning("call form emit attempt %s failed: %s", attempt, type(e).__name__)
+        time.sleep(2 * attempt)
+    logger.error("call form emit failed after retries for %s", source_meeting_id)
+
+
 # ── calendar.event: a rep's meeting with someone outside was created / moved / cancelled ──
 
 INTERNAL_DOMAIN = "trovatrip.com"

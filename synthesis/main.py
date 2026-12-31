@@ -15,7 +15,7 @@ from analysis import start_analysis_worker
 from calendar_sync import start_calendar_sync_worker
 from config import Config
 from db import DBClient
-from nurture_emit import emit_meeting_processed
+from nurture_emit import emit_call_for_logging, emit_meeting_processed
 from drive import DriveClient
 from forecast import ForecastClient
 from gemini import GeminiClient
@@ -48,7 +48,7 @@ logger = logging.getLogger(__name__)
 
 
 def _emit(config, meeting_id, row, meeting_type, meeting_type_source, outcome, status,
-          synthesis, contacts, hubspot_deal_id, synthesized):
+          synthesis, contacts, hubspot_deal_id, synthesized, transcript=None):
     """Best-effort nurture emit — never let it break synthesis completion."""
     try:
         emit_meeting_processed(
@@ -69,6 +69,14 @@ def _emit(config, meeting_id, row, meeting_type, meeting_type_source, outcome, s
         )
     except Exception as e:
         logger.warning(f"nurture emit hook error (non-fatal): {e}")
+    try:
+        emit_call_for_logging(
+            config, source_meeting_id=meeting_id, meeting_type=meeting_type,
+            meeting_datetime=row.get("meeting_datetime"), outcome=outcome,
+            recording_owner=row.get("recording_owner"), synthesis=synthesis,
+            contacts=contacts, transcript=transcript)
+    except Exception as e:
+        logger.warning(f"call form emit hook error (non-fatal): {e}")
 
 
 def process_row(
@@ -209,7 +217,7 @@ def process_row(
         # intro calls into awaiting-stepper on outcome == COMPLETED, actually surfaces it.
         _emit(config, meeting_id, row, meeting_type, meeting_type_source,
               meeting_outcome or "COMPLETED", "complete", synthesis, contacts,
-              hubspot_deal_id, synthesized=True)
+              hubspot_deal_id, synthesized=True, transcript=transcript)
         logger.info(f"Complete: {pairing_key}")
 
     except Exception as err:
@@ -276,7 +284,7 @@ def resynthesize_meeting(
         # A stale SCHEDULED is not an outcome either — same rule as process_row.
         outcome or "COMPLETED", "complete",
         synthesis, db.get_contacts(meeting_id), meeting.get("hubspot_deal_id"),
-        synthesized=True,
+        synthesized=True, transcript=transcript,
     )
 
 
